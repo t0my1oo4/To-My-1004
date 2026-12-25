@@ -2,8 +2,12 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const CATS=[['LOVE','사랑'],['CRUSH','짝사랑'],['BREAKUP','이별'],['FRIENDSHIP','우정'],['FAMILY','가족'],['DAILY','일상'],['SECRET','비밀'],['REGRET','후회와 미련'],['WORRIES','고민'],['ETC','기타']];
 const ko=Object.fromEntries(CATS),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let user=null,admin=false,mode='stories',rows=[],limit=20,editing=null;
-// 날개: 겹쳐진 가는 깃선
-let w='';for(const s of[-1,1])for(let i=0;i<34;i++){const t=i/33,x=s*(70+200*Math.sin(t*2.4)),y=-150+t*250;w+=`<path opacity="${.9-t*.6}" d="M${s*18} ${20+t*50}Q${s*(60+t*40)} ${-190+t*230} ${x} ${y}Q${s*(90+t*20)} ${-90+t*200} ${s*18} ${30+t*50}"/>`}$('#wings').innerHTML=w;
+// 날개: 글자를 찍어 만든 깃털
+$$('.wing').forEach(cv=>{const W=760,H=440,m=document.createElement('canvas');m.width=cv.width=W;m.height=cv.height=H;const d=m.getContext('2d'),o=cv.getContext('2d');
+for(const s of[1,-1])for(const[n,k,al,wd]of[[17,1,.47,8],[15,.62,.72,9],[13,.34,1,10]])for(let i=0;i<n;i++){const t=i/(n-1),u=1-t,x=u*u*12+2*u*t*70+t*t*190,y=u*u*40-2*u*t*130-t*t*110,l=(90+110*Math.sin(t*2.2))*k;let a=(94-116*Math.pow(t,1.6))*Math.PI/180;if(s<0)a=Math.PI-a;d.save();d.translate(380+s*x,210+y);d.rotate(a);d.globalAlpha=al;d.beginPath();d.moveTo(0,0);d.quadraticCurveTo(l/2,-wd*2,l,0);d.quadraticCurveTo(l/2,wd*2,0,0);d.fill();d.restore()}
+const p=d.getImageData(0,0,W,H).data,R='.:~!?7JY5PGB#&@';o.font='bold 9px monospace';o.textBaseline='top';o.fillStyle=getComputedStyle(cv).color;
+for(let y=0;y<H;y+=8)for(let x=0;x<W;x+=5){const v=p[(y*W+x)*4+3];if(v>40)o.fillText(R[Math.min(14,v/255*13+Math.random()*2|0)],x,y)}
+for(let i=0;i<260;i++){const y=300+Math.random()*Math.random()*140;o.fillText(R[Math.random()*6|0],380+(Math.random()-.5)*(440-y)*1.3,y)}});
 $('#open').onclick=()=>$('#intro').classList.add('gone');
 const C=window.CONFIG,db=C.url&&C.key&&window.supabase?supabase.createClient(C.url,C.key):null;
 $('#setup').hidden=!!db;
@@ -12,6 +16,7 @@ async function api(q){if(!db){toast('데이터베이스 연결이 필요합니�
 const opts=CATS.map(([e,k])=>`<option value="${e}">${e} — ${k}</option>`).join('');
 $('#post').category.innerHTML='<option value="">카테고리 선택</option>'+opts;$('#cat').innerHTML='<option value="">전체 카테고리</option>'+opts;
 async function counts(){const n={};if(db)(await api(()=>db.rpc('category_counts'))).forEach(r=>n[r.category]=r.n);$('#cats').innerHTML=CATS.map(([e,k])=>`<button data-cat="${e}"><b>${e}</b>${k}<small>${db?n[e]||0:'–'}개의 이야기</small></button>`).join('')}
+async function recent(){if(!db)return;const r=await api(()=>db.rpc('list_posts',{lim:3}));rows=r;$('#recentList').innerHTML=r.map(p=>`<article data-id="${p.id}"><small>${p.category} ${ko[p.category]}</small><h4>${esc(p.title)}</h4><p class="clip">${esc(p.body)}</p></article>`).join('')||'<p>아직 이야기가 없습니다.</p>'}
 async function load(){if(!db){$('#list').textContent='데이터베이스를 연결하면 이야기가 표시됩니다.';return}
 rows=await api(()=>db.rpc('list_posts',{q:$('#q').value,cat:$('#cat').value,sort:$('#sort').value,mine:mode=='my',lim:limit}));
 $('#list').innerHTML=rows.map(p=>`<article data-id="${p.id}"><small>${p.category} ${ko[p.category]}</small><h4>${esc(p.title)}</h4><p class="clip">${esc(p.body)}</p><small>${new Date(p.created_at).toLocaleDateString('ko-KR')}　공감 ${p.likes}</small></article>`).join('')||'<p>아직 이야기가 없습니다.</p>';$('#more').hidden=rows.length<limit}
@@ -19,11 +24,11 @@ async function reports(){const r=await api(()=>db.from('reports').select('*,post
 $('#reports').innerHTML=`<h3>신고·삭제 요청 ${r.length}건</h3>`+r.map(x=>`<article><small>${x.kind=='report'?'신고':'삭제 요청'}</small><h4>${esc(x.posts.title)}</h4><p class="body">${esc(x.posts.body)}</p><p>사유: ${esc(x.reason)}</p><button class="btn" data-del="${x.post_id}">게시글 삭제</button> <button class="btn" data-done="${x.id}">유지하고 처리 완료</button></article>`).join('')}
 async function go(v){if(v=='admin'&&!admin)v='home';if(v=='my'&&!user)v='auth';
 const list=['stories','my','admin'].includes(v);if(list){mode=v;limit=20}
-const id=list?'stories':['auth','newpw'].includes(v)?v:'home';$$('.view').forEach(e=>e.hidden=e.id!=id);
+const id=list?'stories':['auth','newpw','write','about'].includes(v)?v:'home';$$('.view').forEach(e=>e.hidden=e.id!=id);
 $('#reports').hidden=v!='admin';$('#listTitle').textContent={stories:'STORIES',my:'MY PAGE',admin:'ADMIN'}[v]||'STORIES';
-if(['write','about'].includes(v))$('#'+v).scrollIntoView({behavior:'smooth'});else scrollTo(0,0);
+scrollTo(0,0);
 if(list){await load();if(v=='admin'){await reports();const c=await api(()=>db.rpc('category_counts'));$('#listTitle').textContent=`ADMIN — 전체 게시글 ${c.reduce((a,b)=>a+Number(b.n),0)}개`}}
-if(v=='home')counts()}
+if(v=='home'){counts();recent()}}
 function show(html){const d=$('#dlg');d.innerHTML=html+'<p><button class="btn" data-close>닫기</button></p>';if(!d.open)d.showModal()}
 async function detail(p){const own=user&&await api(()=>db.rpc('owns',{pid:p.id}));
 show(`<small>${p.category} ${ko[p.category]}</small><h3>${esc(p.title)}</h3><p class="body">${esc(p.body)}</p><p><button class="btn" data-like="${p.id}">공감 ${p.likes}</button></p>${own||admin?`<button class="link" data-edit="${p.id}">수정</button> <button class="link" data-del="${p.id}">삭제</button>`:''}<textarea id="reason" maxlength="500" placeholder="신고 또는 삭제 요청 사유"></textarea><button class="link" data-rep="report">신고하기</button> <button class="link" data-rep="delete">삭제 요청하기</button>`);$('#dlg').dataset.id=p.id}
@@ -52,4 +57,4 @@ $('#logout').onclick=async()=>{await db.auth.signOut();go('home')};
 let st;$('#q').oninput=()=>{clearTimeout(st);st=setTimeout(load,300)};$('#cat').onchange=$('#sort').onchange=load;$('#more').onclick=()=>{limit+=20;load()};
 $('#random').onclick=async()=>{const r=await api(()=>db.rpc('list_posts',{cat:$('#cat').value,sort:'random',lim:1}));if(!r.length)return toast('아직 이야기가 없습니다.');rows.push(r[0]);detail(r[0])};
 db?.auth.onAuthStateChange((ev,s)=>setTimeout(async()=>{user=s?.user||null;const{data}=user?await db.rpc('is_admin'):{data:false};admin=!!data;$$('.in').forEach(x=>x.hidden=!user);$$('.out').forEach(x=>x.hidden=!!user);$('#adminBtn').hidden=!admin;if(ev=='PASSWORD_RECOVERY')go('newpw')}));
-counts();
+counts();recent();
