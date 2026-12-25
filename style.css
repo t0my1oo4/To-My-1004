@@ -35,3 +35,17 @@ h2,h3,h4,main p,main small,dialog p,#intro p{transform:scaleY(1.3)}h2,h3,h4{font
 #intro{background:#2a2a2b}#intro .wing{width:min(118vw,760px);max-width:none;margin:0}#intro .title{width:min(92vw,520px);transform:scaleY(1.25);margin:6px 0 20px}
 #intro p{font-weight:900;font-size:14px}#open{border-radius:0;font-weight:700;margin-top:40px;padding:6px 30px}
 #intro::before{content:"+";position:absolute;top:18px;left:20px;font:300 24px sans-serif}#intro::after{content:"+";position:absolute;bottom:18px;right:20px;font:300 24px sans-serif}
+/* 글 팝업: 여러 줄 글자는 늘리지 않아야 안 겹침 */
+dialog p,dialog h3,dialog small{transform:none}
+dialog h3{display:block;line-height:1.5;margin:6px 0 20px;padding-bottom:6px}
+dialog .body{margin-bottom:24px}
+/* 댓글 */
+.comments{margin:28px 0;border-top:3px solid #000;padding-top:14px}
+.comment{border-bottom:1px solid #ddd;padding:12px 0;white-space:pre-wrap;line-height:1.8}
+.comments textarea{height:102px;resize:vertical;margin-bottom:0}
+dialog details{margin-top:20px;font-size:11px}dialog summary{cursor:pointer;min-height:40px}
+/* 목록: 줄 간격 좁게, 늘어난 글자만큼 여백 확보 */
+article h4{line-height:1.35;margin:10px 0}
+article .clip{line-height:1.55;margin-bottom:12px}
+/* 글쓰기 안내문 줄 간격 */
+#post .note{line-height:1.4;margin:10px 0}

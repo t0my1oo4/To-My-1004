@@ -31,13 +31,18 @@ if(list){await load();if(v=='admin'){await reports();const c=await api(()=>db.rp
 if(v=='home'){counts();recent()}}
 function show(html){const d=$('#dlg');d.innerHTML=html+'<p><button class="btn" data-close>닫기</button></p>';if(!d.open)d.showModal()}
 async function detail(p){const own=user&&await api(()=>db.rpc('owns',{pid:p.id}));
-show(`<small>${p.category} ${ko[p.category]}</small><h3>${esc(p.title)}</h3><p class="body">${esc(p.body)}</p><p><button class="btn" data-like="${p.id}">공감 ${p.likes}</button></p>${own||admin?`<button class="link" data-edit="${p.id}">수정</button> <button class="link" data-del="${p.id}">삭제</button>`:''}<textarea id="reason" maxlength="500" placeholder="신고 또는 삭제 요청 사유"></textarea><button class="link" data-rep="report">신고하기</button> <button class="link" data-rep="delete">삭제 요청하기</button>`);$('#dlg').dataset.id=p.id}
+show(`<small>${p.category} ${ko[p.category]}</small><h3>${esc(p.title)}</h3><p class="body">${esc(p.body)}</p><p><button class="btn" data-like="${p.id}">공감 ${p.likes}</button></p>${own||admin?`<button class="link" data-edit="${p.id}">수정</button> <button class="link" data-del="${p.id}">삭제</button>`:''}<div class="comments"><h4 id="ccount">댓글</h4><div id="clist">불러오는 중…</div><input id="cnick" maxlength="20" placeholder="닉네임 (비우면 익명)"><textarea id="cbody" maxlength="500" rows="3" placeholder="댓글을 남겨주세요"></textarea><button class="btn dark" data-cadd>댓글 남기기</button><small id="cmsg" role="status"></small></div><details><summary>신고 / 삭제 요청</summary><textarea id="reason" maxlength="500" placeholder="신고 또는 삭제 요청 사유"></textarea><button class="link" data-rep="report">신고하기</button> <button class="link" data-rep="delete">삭제 요청하기</button></details>`);$('#dlg').dataset.id=p.id;await comments(p.id)}
+async function comments(id){try{const r=await api(()=>db.rpc('list_comments',{pid:String(id)}));if($('#dlg').dataset.id!=id)return;
+$('#ccount').textContent='댓글 '+r.length;$('#clist').innerHTML=r.map(c=>`<div class="comment"><small>${esc(c.nickname)}　${new Date(c.created_at).toLocaleDateString('ko-KR')}</small>${esc(c.body)}${admin?` <button class="link" data-cdel="${c.id}">삭제</button>`:''}</div>`).join('')||'<p>첫 댓글을 남겨주세요.</p>'}catch(x){const l=$('#clist');if(l)l.textContent='댓글을 불러오지 못했습니다.'}}
 document.addEventListener('click',async e=>{const t=e.target.closest('button,article[data-id]');if(!t)return;const d=t.dataset;try{
 if(d.go){if(d.go=='write'&&editing){editing=null;$('#post').reset()}await go(d.go)}
 else if(d.cat){$('#cat').value=d.cat;$('#q').value='';await go('stories')}
 else if('close'in d)$('#dlg').close();
 else if(t.tagName=='ARTICLE'&&d.id)await detail(rows.find(p=>p.id==d.id));
 else if(d.like){const n=await api(()=>db.rpc('like_post',{pid:d.like}));t.textContent='공감 '+n;load()}
+else if('cadd'in d){const id=$('#dlg').dataset.id,body=$('#cbody').value.trim(),msg=$('#cmsg');if(!body){msg.textContent='댓글 내용을 입력해 주세요.';return}t.disabled=true;
+try{await api(()=>db.rpc('add_comment',{pid:String(id),nick:$('#cnick').value,msg:body}));$('#cbody').value='';msg.textContent='';await comments(id)}catch(x){msg.textContent='등록하지 못했습니다. 잠시 후 다시 시도해 주세요.'}finally{t.disabled=false}}
+else if(d.cdel){if(!confirm('이 댓글을 삭제할까요?'))return;await api(()=>db.rpc('delete_comment',{cid:Number(d.cdel)}));await comments($('#dlg').dataset.id)}
 else if(d.rep){await api(()=>db.rpc('report_post',{pid:$('#dlg').dataset.id,k:d.rep,why:$('#reason').value}));$('#dlg').close();toast('접수되었습니다.')}
 else if(d.del){if(!confirm('이 게시글을 삭제할까요?'))return;const r=await api(()=>db.from('posts').delete().eq('id',d.del).select('id'));if(!r.length)return toast('삭제 권한이 없습니다.');$('#dlg').close();toast('삭제했습니다.');await go(mode)}
 else if(d.done){await api(()=>db.from('reports').update({done:true}).eq('id',d.done));await reports()}
